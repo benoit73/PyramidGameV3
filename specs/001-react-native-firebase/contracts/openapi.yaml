@@ -1,0 +1,277 @@
+openapi: 3.0.3
+info:
+  title: Pyramid Multiplayer API
+  version: 1.0.0
+  description: |
+    Logical contract for multiplayer game actions. In production these actions map to
+    Firebase Realtime Database writes and transactions, while state updates are delivered
+    via realtime listeners.
+servers:
+  - url: https://realtime.example.local
+paths:
+  /rooms:
+    post:
+      summary: Create a room
+      operationId: createRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName:
+                  type: string
+                  minLength: 2
+                  maxLength: 20
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+  /rooms/{code}:
+    get:
+      summary: Get room state
+      operationId: getRoomState
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Room state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+  /rooms/{code}/join:
+    post:
+      summary: Join a room
+      operationId: joinRoom
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName:
+                  type: string
+                  minLength: 2
+                  maxLength: 20
+      responses:
+        "200":
+          description: Joined room
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+  /rooms/{code}/start:
+    post:
+      summary: Start Phase 1
+      operationId: startPhase1
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Phase started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+  /rooms/{code}/phase1/answer:
+    post:
+      summary: Submit Phase 1 answer
+      operationId: submitPhase1Answer
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [playerId, answer]
+              properties:
+                playerId:
+                  type: string
+                answer:
+                  type: string
+      responses:
+        "200":
+          description: Answer processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+  /rooms/{code}/phase2/reveal:
+    post:
+      summary: Reveal next pyramid card
+      operationId: revealPyramidCard
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Card revealed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+  /rooms/{code}/phase2/claim:
+    post:
+      summary: Claim card and distribute drinks
+      operationId: claimCard
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [playerId, recipients, drinkCount]
+              properties:
+                playerId:
+                  type: string
+                recipients:
+                  type: array
+                  items:
+                    type: string
+                drinkCount:
+                  type: integer
+                  minimum: 1
+      responses:
+        "200":
+          description: Claim processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+  /rooms/{code}/phase2/challenge:
+    post:
+      summary: Challenge a claim
+      operationId: challengeClaim
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengerId, distributorId, action]
+              properties:
+                challengerId:
+                  type: string
+                distributorId:
+                  type: string
+                action:
+                  type: string
+                  enum: [prove, admit]
+                revealedCardIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Challenge resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+components:
+  schemas:
+    Room:
+      type: object
+      required: [code, status, players]
+      properties:
+        code:
+          type: string
+        status:
+          type: string
+          enum: [waiting, phase1, phase2, ended]
+        hostPlayerId:
+          type: string
+        players:
+          type: array
+          items:
+            $ref: "#/components/schemas/Player"
+        createdAt:
+          type: string
+          format: date-time
+    Player:
+      type: object
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        drinkCount:
+          type: integer
+        turnOrder:
+          type: integer
+        isConnected:
+          type: boolean
+    Card:
+      type: object
+      required: [id, rank, suit]
+      properties:
+        id:
+          type: string
+        rank:
+          type: string
+        suit:
+          type: string
+    GameState:
+      type: object
+      properties:
+        phase1:
+          type: object
+        phase2:
+          type: object
+    RoomState:
+      type: object
+      required: [room, gameState]
+      properties:
+        room:
+          $ref: "#/components/schemas/Room"
+        gameState:
+          $ref: "#/components/schemas/GameState"
+    Error:
+      type: object
+      properties:
+        message:
+          type: string

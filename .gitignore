@@ -1,0 +1,25 @@
+# Node/React Native
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.env*
+
+# Expo / React Native
+.expo/
+.expo-shared/
+web-build/
+*.jks
+*.keystore
+
+# TypeScript
+*.tsbuildinfo
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
